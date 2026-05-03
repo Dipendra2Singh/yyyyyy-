@@ -1,29 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Search, ChevronDown, Package, Clock, CheckCircle2, User, 
   Store, Truck, Factory, ShieldCheck, Warehouse, ArrowRight, LayoutDashboard
 } from 'lucide-react';
 import { STATUS_ENUM } from '../utils/contract';
 
-const HistoryView = ({ history, orders, registeredUsers, userRole }) => {
+const HistoryView = ({ history = [], orders = [], registeredUsers = [], userRole }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterRetailer, setFilterRetailer] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
 
+  const safeHistory = Array.isArray(history) ? history : [];
+  const safeOrders = Array.isArray(orders) ? orders : [];
+
   const getStepLog = (orderId, stepName) => {
-    return (history || []).find(h => 
-      h.orderId === orderId && 
-      (h.action === stepName || h.action.includes(stepName) || stepName.includes(h.action))
-    );
+    return safeHistory.find(h => {
+      const action = h?.action || "";
+      const step = stepName || "";
+      return h?.orderId === orderId && 
+        (action === step || action.includes(step) || step.includes(action));
+    });
   };
 
-  const filteredOrders = orders.filter(order => {
-    const matchesSearch = order.id.toLowerCase().includes(searchTerm.toLowerCase());
+  const filteredOrders = safeOrders.filter(order => {
+    if (!order) return false;
+    const orderId = order.id || "";
+    const matchesSearch = orderId.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFilter = filterRetailer ? order.retailerId === filterRetailer : true;
     return matchesSearch && matchesFilter;
   });
 
-  const pipelineSteps = STATUS_ENUM;
+  const pipelineSteps = STATUS_ENUM || [];
 
   return (
     <div className="space-y-6">
@@ -46,7 +53,7 @@ const HistoryView = ({ history, orders, registeredUsers, userRole }) => {
               onChange={e => setFilterRetailer(e.target.value)}
             >
               <option value="">All Retailers</option>
-              {registeredUsers?.filter(u => u.role === 'Retailer').map(u => (
+              {(registeredUsers || []).filter(u => u?.role === 'Retailer').map(u => (
                 <option key={u.id} value={u.id}>{u.name} ({u.id})</option>
               ))}
             </select>
@@ -57,10 +64,11 @@ const HistoryView = ({ history, orders, registeredUsers, userRole }) => {
 
       {/* Orders List */}
       <div className="space-y-4">
-        {filteredOrders.map((order) => {
+        {filteredOrders.map((order, idx) => {
+          if (!order) return null;
           const isSelected = selectedOrder === order.id;
           return (
-            <div key={order.id} className={`bg-white border rounded-2xl overflow-hidden transition-all ${isSelected ? 'border-blue-600 shadow-lg' : 'border-gray-100 hover:border-gray-200'}`}>
+            <div key={order.id || idx} className={`bg-white border rounded-2xl overflow-hidden transition-all ${isSelected ? 'border-blue-600 shadow-lg' : 'border-gray-100 hover:border-gray-200'}`}>
               <div 
                 onClick={() => setSelectedOrder(isSelected ? null : order.id)}
                 className="p-4 flex flex-wrap items-center justify-between gap-4 cursor-pointer hover:bg-gray-50"
@@ -77,8 +85,8 @@ const HistoryView = ({ history, orders, registeredUsers, userRole }) => {
                 <div className="flex items-center gap-6">
                   <div className="text-right">
                     <p className="text-xs font-bold text-gray-400 uppercase">Current Status</p>
-                    <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase ${order.status.includes('Verified') ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
-                      {order.status}
+                    <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase ${(order.status || "").includes('Verified') ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
+                      {order.status || 'Processing'}
                     </span>
                   </div>
                   <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${isSelected ? 'rotate-180' : ''}`} />
@@ -89,54 +97,53 @@ const HistoryView = ({ history, orders, registeredUsers, userRole }) => {
                 <div className="border-t border-gray-100">
                   {/* Interactive Visual Pipeline */}
                   <div className="p-8 bg-slate-50 overflow-x-auto">
-                    <h5 className="text-xs font-bold text-gray-400 uppercase mb-6 flex items-center gap-2">
-                      <LayoutDashboard className="w-4 h-4" /> Live Tracking Pipeline
+                    <h5 className="text-sm font-black text-gray-400 uppercase mb-8 flex items-center gap-2">
+                      <LayoutDashboard className="w-5 h-5" /> Live Tracking Pipeline (Chronological)
                     </h5>
-                    <div className="flex flex-row min-w-[1200px] justify-between relative pb-12">
-                      <div className="absolute top-5 left-0 w-full h-0.5 bg-gray-200 -z-0"></div>
-                      {pipelineSteps.map((step, idx) => {
-                        const log = getStepLog(order.id, step);
-                        const isDone = order.steps.includes(step);
-                        const isCurrent = order.status === step;
-                        const icon = getStepIcon(step);
+                    <div className="flex flex-row min-w-max justify-start relative pb-12 overflow-x-visible">
+                      {safeHistory
+                        .filter(h => h.orderId === order.id)
+                        .sort((a, b) => a.timestamp_raw - b.timestamp_raw)
+                        .map((log, sIdx, arr) => {
+                          const step = log.action;
+                          const icon = getStepIcon(step);
+                          const isLast = sIdx === arr.length - 1;
 
-                        return (
-                          <div key={idx} className="flex flex-col items-center gap-2 relative z-10 flex-1 px-2">
-                            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2 transition-all duration-500 ${
-                              isDone ? 'bg-blue-600 border-blue-600 text-white shadow-md' : 
-                              isCurrent ? 'bg-white border-blue-600 text-blue-600 animate-pulse shadow-lg scale-110' : 
-                              'bg-white border-gray-200 text-gray-300'
-                            }`}>
-                              {isDone ? <CheckCircle2 className="w-5 h-5" /> : icon}
-                            </div>
-                            <div className="text-center space-y-1.5 min-h-[140px]">
-                              <p className={`text-[10px] font-bold leading-tight uppercase max-w-[110px] mx-auto ${isDone || isCurrent ? 'text-gray-900' : 'text-gray-400'}`}>
-                                {step}
-                              </p>
-                              {log ? (
-                                <div className="animate-in fade-in zoom-in-95 duration-700 bg-white p-2 rounded-lg border border-gray-100 shadow-sm">
-                                  <span className="text-[8px] font-extrabold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded-full uppercase tracking-tighter">
-                                    {log.role}
-                                  </span>
-                                  <div className="mt-2 flex flex-col items-center border-t border-gray-50 pt-1">
-                                    <p className="text-[8px] text-gray-500 font-mono font-bold leading-none">{log.timestamp.split(', ')[1]}</p>
-                                    <p className="text-[8px] text-gray-400 font-mono leading-none mt-1">{log.timestamp.split(', ')[0]}</p>
-                                  </div>
-                                  {log.actor && (
-                                    <p className="text-[7px] text-blue-400 font-mono mt-2 truncate w-20 mx-auto" title={log.actor}>
-                                      {log.actor.substring(0, 6)}...{log.actor.substring(log.actor.length - 4)}
-                                    </p>
-                                  )}
+                          return (
+                            <div key={sIdx} className="flex items-center group">
+                              {/* The Node */}
+                              <div className="flex flex-col items-center gap-3 relative z-10 px-6">
+                                <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 border-2 transition-all duration-500 ${
+                                  !isLast ? 'bg-blue-600 border-blue-600 text-white shadow-md' : 
+                                  'bg-white border-blue-600 text-blue-600 animate-pulse shadow-lg scale-110'
+                                }`}>
+                                  {!isLast ? <CheckCircle2 className="w-6 h-6" /> : icon}
                                 </div>
-                              ) : (
-                                <div className="h-6 flex items-center justify-center">
-                                  <span className="w-1 h-1 bg-gray-200 rounded-full"></span>
+                                <div className="text-center space-y-2 min-h-[160px]">
+                                  <p className="text-sm font-black leading-tight uppercase max-w-[130px] mx-auto text-gray-900">
+                                    {step}
+                                  </p>
+                                  <div className="animate-in fade-in zoom-in-95 duration-700 bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
+                                    <span className="text-[10px] font-black text-blue-700 bg-blue-50 px-2 py-1 rounded-full uppercase tracking-tighter">
+                                      {log.role || 'System'}
+                                    </span>
+                                    <div className="mt-2 flex flex-col items-center border-t border-gray-50 pt-2">
+                                      <p className="text-xs text-gray-600 font-mono font-bold leading-none">{log.timestamp?.split(', ')[1] || log.timestamp}</p>
+                                      <p className="text-[10px] text-gray-400 font-mono leading-none mt-1">{log.timestamp?.split(', ')[0] || ''}</p>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              
+                              {/* Connector Line */}
+                              {!isLast && (
+                                <div className="w-20 h-1 bg-blue-600 -mt-[174px] relative">
+                                    <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 bg-blue-600 rotate-45"></div>
                                 </div>
                               )}
                             </div>
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
                     </div>
                   </div>
 
@@ -147,22 +154,24 @@ const HistoryView = ({ history, orders, registeredUsers, userRole }) => {
                     </h5>
                     <div className="space-y-6 relative ml-4">
                       <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-gray-100"></div>
-                      {history.filter(h => h.orderId === order.id).map((log, i) => (
-                        <div key={i} className="flex gap-4 relative z-10 group">
+                      {safeHistory.filter(h => h && h.orderId === order.id).map((log, lIdx) => (
+                        <div key={lIdx} className="flex gap-4 relative z-10 group">
                           <div className="w-6 h-6 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                             {getStepIcon(log.action)}
                           </div>
                           <div className="flex-1 pb-4 border-b border-gray-50 last:border-0">
-                            <div className="flex justify-between items-start">
+                            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                               <div>
-                                <p className="text-sm font-bold text-gray-900">{log.action}</p>
+                                <p className="text-sm font-bold text-gray-900">{log.action || 'Unknown Action'}</p>
                                 <div className="flex items-center gap-2 mt-1">
                                   <span className="text-[10px] font-bold text-blue-600 uppercase bg-blue-50 px-2 py-0.5 rounded">{log.role}</span>
                                   <span className="text-[10px] text-gray-400">• {log.timestamp}</span>
                                 </div>
                               </div>
-                              <div className="text-[10px] font-mono text-gray-400 bg-gray-50 px-2 py-1 rounded">
-                                Block Verified: {log.actor?.substring(0, 8)}...
+                              <div className="flex-1 flex justify-center">
+                                <div className="text-[10px] font-mono text-slate-900 bg-slate-100 px-4 py-1.5 rounded-lg border border-slate-200 font-black shadow-sm uppercase tracking-tighter break-all text-center max-w-md">
+                                  Block Verified: <span className="text-blue-700">{log.actor}</span>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -181,12 +190,14 @@ const HistoryView = ({ history, orders, registeredUsers, userRole }) => {
 };
 
 const getStepIcon = (status) => {
-  if (status.includes('Retailer')) return <Store className="w-4 h-4" />;
-  if (status.includes('Distributor') || status.includes('available')) return <Truck className="w-4 h-4" />;
-  if (status.includes('Manager')) return <User className="w-4 h-4" />;
-  if (status.includes('Warehouse')) return <Warehouse className="w-4 h-4" />;
-  if (status.includes('Supplier')) return <ShieldCheck className="w-4 h-4" />;
-  if (status.includes('Manufacturer') || status.includes('Manufacturing')) return <Factory className="w-4 h-4" />;
+  if (!status || typeof status !== 'string') return <Package className="w-4 h-4" />;
+  const s = status.toLowerCase();
+  if (s.includes('retailer')) return <Store className="w-4 h-4" />;
+  if (s.includes('distributor') || s.includes('available') || s.includes('packaging') || s.includes('shipped')) return <Truck className="w-4 h-4" />;
+  if (s.includes('manager')) return <User className="w-4 h-4" />;
+  if (s.includes('warehouse')) return <Warehouse className="w-4 h-4" />;
+  if (s.includes('supplier')) return <ShieldCheck className="w-4 h-4" />;
+  if (s.includes('manufacturer') || s.includes('manufacturing')) return <Factory className="w-4 h-4" />;
   return <Package className="w-4 h-4" />;
 };
 

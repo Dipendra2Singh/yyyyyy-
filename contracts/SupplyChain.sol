@@ -3,22 +3,24 @@ pragma solidity ^0.8.20;
 
 contract SupplyChain {
     enum Status { 
-        RetailerRequested,               // 0
+        RetailerRequested,               // 0: Retailer Requested to Distributor
         ForwardedToManager,              // 1
-        RawMaterialRequested,            // 2 (By Manager)
-        InstructionToWarehouse,          // 3 (By Manager)
-        RawMaterialReceived,             // 4 (By Manufacturer)
+        RawMaterialRequested,            // 2: Raw Material Requested from supplier
+        InstructionToWarehouse,          // 3
+        RawMaterialReceived,             // 4: Raw Material Shipped to Manufacturer
         Manufacturing,                   // 5 (By Manufacturer)
         SentToWarehouse,                 // 6 (By Manufacturer)
         ProductReceivedByWarehouse,      // 7 (By Warehouse Officer)
         SentToDistributor,               // 8 (By Warehouse Officer)
         ProductReceivedByDistributor,    // 9 (By Distributor)
-        DeliveredToRetailer,             // 10 (By Distributor)
+        ShippedToRetailer,               // 10 (By Distributor)
         FinalReceiptVerified,            // 11 (By Retailer)
-        ProductAvailable                 // 12 (By Distributor)
-    }
+        ProductAvailable,                // 12 (By Distributor)
+        PackagingIsOnProgress,           // 13 (By Distributor)
+        PackagingDoneAndReadyToShipped   // 14 (By Distributor)
+        }
 
-    struct Order {
+        struct Order {
         string id;
         string product;
         uint256 quantity;
@@ -83,6 +85,68 @@ contract SupplyChain {
         orderIds.push(_orderId);
         
         _updateHistory(_orderId, Status.RetailerRequested, "Retailer");
+        emit OrderCreated(_orderId, _product, _quantity, msg.sender);
+    }
+
+    function requestRestock(
+        string memory _orderId, 
+        string memory _product, 
+        uint256 _quantity, 
+        uint256 _unitPrice
+    ) public {
+        require(!orders[_orderId].exists, "Order ID already exists");
+        
+        orders[_orderId] = Order({
+            id: _orderId,
+            product: _product,
+            quantity: _quantity,
+            unitPrice: _unitPrice,
+            totalPrice: _unitPrice * _quantity,
+            retailer: address(0),
+            distributor: msg.sender,
+            manager: address(0),
+            warehouse: address(0),
+            manufacturer: address(0),
+            supplier: address(0),
+            status: Status.ForwardedToManager,
+            timestamp: block.timestamp,
+            exists: true
+        });
+
+        orderIds.push(_orderId);
+        
+        _updateHistory(_orderId, Status.ForwardedToManager, "Distributor");
+        emit OrderCreated(_orderId, _product, _quantity, msg.sender);
+    }
+
+    function managerRestock(
+        string memory _orderId, 
+        string memory _product, 
+        uint256 _quantity, 
+        uint256 _unitPrice
+    ) public {
+        require(!orders[_orderId].exists, "Order ID already exists");
+        
+        orders[_orderId] = Order({
+            id: _orderId,
+            product: _product,
+            quantity: _quantity,
+            unitPrice: _unitPrice,
+            totalPrice: _unitPrice * _quantity,
+            retailer: address(0),
+            distributor: address(0),
+            manager: msg.sender,
+            warehouse: address(0),
+            manufacturer: address(0),
+            supplier: address(0),
+            status: Status.RawMaterialRequested,
+            timestamp: block.timestamp,
+            exists: true
+        });
+
+        orderIds.push(_orderId);
+        
+        _updateHistory(_orderId, Status.RawMaterialRequested, "Manager");
         emit OrderCreated(_orderId, _product, _quantity, msg.sender);
     }
 

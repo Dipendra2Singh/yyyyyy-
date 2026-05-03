@@ -27,9 +27,6 @@ const RetailerDashboard = () => {
       alert("Please fill all fields!");
       return;
     }
-    // Note: the original createOrder only took (productName, retailerId, quantity)
-    // I should ideally pass the distributorId too if the contract supports it.
-    // Since the current createOrder doesn't, I'll stick to it but maybe update the role assignment logic.
     createOrder(selectedProductName, user.id, quantity);
     setSelectedProductName('');
     setSelectedDistributorId('');
@@ -42,6 +39,7 @@ const RetailerDashboard = () => {
       <div className="flex border-b border-gray-200 gap-8">
         {[
           { id: 'dashboard', label: 'Order Center', icon: LayoutDashboard },
+          { id: 'archive', label: 'Order Archive', icon: CheckCircle2 },
           { id: 'history', label: 'System History', icon: History },
         ].map(tab => (
           <button
@@ -59,7 +57,7 @@ const RetailerDashboard = () => {
         ))}
       </div>
 
-      {activeTab === 'dashboard' ? (
+      {activeTab === 'dashboard' && (
         <div className="space-y-8 animate-in fade-in duration-500">
           {/* New Inventory Request */}
           <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
@@ -149,7 +147,7 @@ const RetailerDashboard = () => {
                       <span className="text-xs font-bold text-gray-400 uppercase">Status</span>
                       <p className="text-sm font-extrabold text-purple-700 uppercase">{order.status}</p>
                     </div>
-                    {order.status === 'Delivered to Retailer' && (
+                    {['Shipped to Retailer', 'Item available and ready to ship', 'Packaging is on progress', 'Packaging done and ready to shipped'].includes(order.status) && (
                       <button onClick={() => updateOrderStatus(order.id, 'Final Receipt Verified', 'Retailer')}
                         className="px-6 py-2 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 transition-all active:scale-95">
                         Verify Receipt
@@ -161,8 +159,25 @@ const RetailerDashboard = () => {
             )}
           </section>
         </div>
-      ) : (
-        <div className="p-6 bg-white rounded-2xl border border-gray-100 shadow-sm">
+      )}
+
+      {activeTab === 'archive' && (
+        <div className="p-6 bg-white rounded-2xl border border-gray-100 shadow-sm animate-in fade-in duration-500">
+          <div className="flex items-center gap-3 mb-6">
+            <CheckCircle2 className="text-green-600 w-6 h-6" />
+            <h2 className="text-xl font-bold text-gray-800">Order Archive</h2>
+          </div>
+          <HistoryView 
+            history={history} 
+            orders={myOrders.filter(o => o.status === 'Final Receipt Verified')} 
+            registeredUsers={registeredUsers} 
+            userRole="Retailer" 
+          />
+        </div>
+      )}
+
+      {activeTab === 'history' && (
+        <div className="p-6 bg-white rounded-2xl border border-gray-100 shadow-sm animate-in fade-in duration-500">
           <HistoryView history={history} orders={myOrders} registeredUsers={registeredUsers} userRole="Retailer" />
         </div>
       )}

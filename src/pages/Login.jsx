@@ -9,14 +9,20 @@ const Login = () => {
   const { login } = useAppContext();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     
-    if (login(formData.id.toLowerCase(), formData.pass)) {
-      navigate('/dashboard');
-    } else {
-      setError('Invalid ID or Password. Please try again.');
+    try {
+      const success = await login(formData.id.toLowerCase(), formData.pass);
+      if (success) {
+        navigate('/dashboard');
+      } else {
+        setError('Invalid ID or Password. Please try again.');
+      }
+    } catch (err) {
+      setError('An error occurred during login. Please check if the backend is running.');
+      console.error(err);
     }
   };
 

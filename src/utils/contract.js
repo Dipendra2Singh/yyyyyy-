@@ -1,21 +1,23 @@
 import { ethers } from "ethers";
 
-export const CONTRACT_ADDRESS = "0x8de711D161e4168228e6b364d088dDC805d6c78b";
+export const CONTRACT_ADDRESS = "0x40d00973018ce472Df93350C93b532b46A482043";
 
 export const STATUS_ENUM = [
-  "Retailer Requested",               // 0
+  "Retailer Requested to Distributor",               // 0
   "Forwarded to Manager",              // 1
-  "Raw Material Requested",            // 2 (By Manager)
+  "Raw Material Requested from supplier",            // 2 (By Manager)
   "Instruction to Warehouse",          // 3 (By Manager)
-  "Raw Material Received",             // 4 (By Manufacturer)
+  "Raw Material Shipped to Manufacturer",             // 4 (By Manufacturer)
   "Manufacturing",                   // 5 (By Manufacturer)
   "Sent to Warehouse",                 // 6 (By Manufacturer)
   "Product Received by Warehouse",      // 7 (By Warehouse Officer)
   "Sent to Distributor",               // 8 (By Warehouse Officer)
   "Product Received by Distributor",    // 9 (By Distributor)
-  "Delivered to Retailer",             // 10 (By Distributor)
+  "Shipped to Retailer",               // 10 (By Distributor)
   "Final Receipt Verified",            // 11 (By Retailer)
-  "Product is available and will be shipped soon" // 12 (By Distributor)
+  "Item available and ready to ship",   // 12 (By Distributor)
+  "Packaging is on progress",          // 13 (By Distributor)
+  "Packaging done and ready to shipped"// 14 (By Distributor)
 ];
 
 export const CONTRACT_ABI = [
@@ -50,6 +52,30 @@ export const CONTRACT_ABI = [
       { "internalType": "uint256", "name": "_unitPrice", "type": "uint256" }
     ],
     "name": "createOrder",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "string", "name": "_orderId", "type": "string" },
+      { "internalType": "string", "name": "_product", "type": "string" },
+      { "internalType": "uint256", "name": "_quantity", "type": "uint256" },
+      { "internalType": "uint256", "name": "_unitPrice", "type": "uint256" }
+    ],
+    "name": "requestRestock",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "string", "name": "_orderId", "type": "string" },
+      { "internalType": "string", "name": "_product", "type": "string" },
+      { "internalType": "uint256", "name": "_quantity", "type": "uint256" },
+      { "internalType": "uint256", "name": "_unitPrice", "type": "uint256" }
+    ],
+    "name": "managerRestock",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"

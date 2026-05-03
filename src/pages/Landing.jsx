@@ -18,7 +18,7 @@ const Landing = () => {
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link to="/login" className="px-8 py-4 bg-white text-blue-700 rounded-xl font-bold text-lg hover:bg-blue-50 transition-all flex items-center gap-2">
-              Explore Demo <ArrowRight className="w-5 h-5" />
+              Get Started <ArrowRight className="w-5 h-5" />
             </Link>
           </div>
         </div>

@@ -16,6 +16,8 @@ import WarehouseDashboard from './pages/WarehouseDashboard';
 const DashboardLayout = () => {
   const { user } = useAppContext();
   
+  if (!user) return <div className="flex items-center justify-center h-screen">Loading Dashboard...</div>;
+
   const renderDashboard = () => {
     switch (user.role) {
       case 'Admin':

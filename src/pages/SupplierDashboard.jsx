@@ -10,7 +10,7 @@ const SupplierDashboard = () => {
   const { orders, updateOrderStatus, bom, history, registeredUsers } = useAppContext();
   const [activeTab, setActiveTab] = useState('dashboard');
 
-  const materialRequests = orders.filter(o => o.status === 'Raw Material Requested');
+  const materialRequests = orders.filter(o => o.status === 'Raw Material Requested from supplier');
 
   const getMaterialsForProduct = (productName, quantity) => {
     const item = bom.find(b => b.product === productName);
@@ -23,7 +23,7 @@ const SupplierDashboard = () => {
   };
 
   const rawMaterialHistory = history
-    .filter(h => h.action === 'Raw Material Received' || h.action === 'Raw Material Requested')
+    .filter(h => h.action === 'Raw Material Shipped to Manufacturer' || h.action === 'Raw Material Requested from supplier')
     .map(h => {
       const order = orders.find(o => o.id === h.orderId);
       const materials = order ? getMaterialsForProduct(order.product, order.quantity) : [];
@@ -104,7 +104,7 @@ const SupplierDashboard = () => {
                               <span className="text-sm font-bold text-orange-900">Awaiting Fulfillment</span>
                             </div>
                           </div>
-                          <button onClick={() => updateOrderStatus(order.id, 'Raw Material Received', 'Supplier')} 
+                          <button onClick={() => updateOrderStatus(order.id, 'Raw Material Shipped to Manufacturer', 'Supplier')} 
                             className="w-full py-3 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-700 flex items-center justify-center gap-2 transition-all active:scale-95">
                             <Send className="w-4 h-4" /> Ship Materials & Verify
                           </button>
